@@ -13,6 +13,8 @@ import androidx.annotation.Nullable;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.Calendar;
+
 public class AddBirthdayBottomSheet extends BottomSheetDialogFragment {
 
     public interface OnBirthdaySavedListener {
@@ -35,10 +37,12 @@ public class AddBirthdayBottomSheet extends BottomSheetDialogFragment {
         Button saveBtn = view.findViewById(R.id.saveButton);
 
         dateEdit.setOnClickListener(v -> {
+            Calendar calendar = Calendar.getInstance();
             android.app.DatePickerDialog datePickerDialog = new android.app.DatePickerDialog(getContext(),
                     (view1, year, month, dayOfMonth) -> {
                         dateEdit.setText(dayOfMonth + "/" + (month + 1) + "/" + year);
-                    }, 2026, 7, 25);
+                    }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH));
+            datePickerDialog.getDatePicker().setMaxDate(System.currentTimeMillis());
             datePickerDialog.show();
         });
 

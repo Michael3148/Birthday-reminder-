@@ -1,5 +1,7 @@
 package com.example.birthdayreminder;
 
+import android.content.Intent;
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -26,7 +28,24 @@ public class BirthdayAdapter extends RecyclerView.Adapter<BirthdayAdapter.ViewHo
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Birthday birthday = birthdayList.get(position);
         holder.name.setText(birthday.getName());
-        holder.date.setText(birthday.getDate());
+        
+        String formattedDate = DateUtils.getFormattedDate(birthday.getDate());
+        long daysLeft = DateUtils.getDaysUntilBirthday(birthday.getDate());
+        
+        holder.date.setText(formattedDate + " (" + daysLeft + " days left)");
+
+        if (daysLeft <= 10) {
+            holder.date.setTextColor(Color.RED);
+        } else {
+            holder.date.setTextColor(Color.BLACK);
+        }
+
+        holder.itemView.setOnClickListener(v -> {
+            Intent intent = new Intent(v.getContext(), BirthdayDetailActivity.class);
+            intent.putExtra("name", birthday.getName());
+            intent.putExtra("date", birthday.getDate());
+            v.getContext().startActivity(intent);
+        });
     }
 
     @Override

@@ -1,6 +1,5 @@
 package com.example.birthdayreminder;
 
-import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
@@ -18,7 +17,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +27,7 @@ public class MainActivity extends AppCompatActivity {
     private List<Birthday> birthdayList;
     private long backPressedTime;
     private Toast backToast;
+    private TextView emptyStateText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,8 +43,30 @@ public class MainActivity extends AppCompatActivity {
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
         birthdayList = new ArrayList<>();
-        adapter = new BirthdayAdapter(birthdayList);
+        adapter = new BirthdayAdapter(birthdayList, new BirthdayAdapter.OnBirthdayActionListener() {
+            @Override
+            public void onEdit(Birthday birthday, int position) {
+                AddBirthdayBottomSheet bottomSheet = AddBirthdayBottomSheet.newInstance(birthday.getName(), birthday.getDate());
+                bottomSheet.setOnBirthdaySavedListener((name, date) -> {
+                    birthday.setName(name);
+                    birthday.setDate(date);
+                    adapter.notifyItemChanged(position);
+                });
+                bottomSheet.show(getSupportFragmentManager(), "EditBirthdayBottomSheet");
+            }
+
+            @Override
+            public void onDelete(int position) {
+                birthdayList.remove(position);
+                adapter.notifyItemRemoved(position);
+                adapter.notifyItemRangeChanged(position, birthdayList.size());
+                updateEmptyState();
+            }
+        });
         recyclerView.setAdapter(adapter);
+
+        emptyStateText = findViewById(R.id.emptyStateText);
+        updateEmptyState();
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -65,6 +86,7 @@ public class MainActivity extends AppCompatActivity {
                 bottomSheet.setOnBirthdaySavedListener((name, date) -> {
                     birthdayList.add(new Birthday(name, date));
                     adapter.notifyItemInserted(birthdayList.size() - 1);
+                    updateEmptyState();
                     
                     // Also hide button immediately if we just hit the 100 limit
                     if (birthdayList.size() >= 100) {
@@ -91,5 +113,13 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         });
+    }
+
+    private void updateEmptyState() {
+        if (birthdayList.isEmpty()) {
+            emptyStateText.setVisibility(View.VISIBLE);
+        } else {
+            emptyStateText.setVisibility(View.GONE);
+        }
     }
 }

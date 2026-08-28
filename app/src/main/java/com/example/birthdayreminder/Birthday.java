@@ -11,4 +11,7 @@ public class Birthday {
 
     public String getName() { return name; }
     public String getDate() { return date; }
+
+    public void setName(String name) { this.name = name; }
+    public void setDate(String date) { this.date = date; }
 }

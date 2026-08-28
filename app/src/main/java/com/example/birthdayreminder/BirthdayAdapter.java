@@ -8,7 +8,6 @@ import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.PopupMenu;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
@@ -16,8 +15,16 @@ import java.util.List;
 public class BirthdayAdapter extends RecyclerView.Adapter<BirthdayAdapter.ViewHolder> {
     private List<Birthday> birthdayList;
 
-    public BirthdayAdapter(List<Birthday> birthdayList) {
+    public interface OnBirthdayActionListener {
+        void onEdit(Birthday birthday, int position);
+        void onDelete(int position);
+    }
+
+    private OnBirthdayActionListener actionListener;
+
+    public BirthdayAdapter(List<Birthday> birthdayList, OnBirthdayActionListener actionListener) {
         this.birthdayList = birthdayList;
+        this.actionListener = actionListener;
     }
 
     @NonNull
@@ -49,10 +56,14 @@ public class BirthdayAdapter extends RecyclerView.Adapter<BirthdayAdapter.ViewHo
             popup.setOnMenuItemClickListener(item -> {
                 int itemId = item.getItemId();
                 if (itemId == R.id.action_edit) {
-                    Toast.makeText(v.getContext(), "Edit clicked for " + birthday.getName(), Toast.LENGTH_SHORT).show();
+                    if (actionListener != null) {
+                        actionListener.onEdit(birthday, position);
+                    }
                     return true;
                 } else if (itemId == R.id.action_delete) {
-                    Toast.makeText(v.getContext(), "Delete clicked for " + birthday.getName(), Toast.LENGTH_SHORT).show();
+                    if (actionListener != null) {
+                        actionListener.onDelete(position);
+                    }
                     return true;
                 }
                 return false;

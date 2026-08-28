@@ -24,7 +24,11 @@ public class BirthdayDetailActivity extends AppCompatActivity {
         dateView.setText(DateUtils.getFormattedDate(date));
         
         long daysLeft = DateUtils.getDaysUntilBirthday(date);
-        countdownView.setText(daysLeft + " Days");
+        if (daysLeft == 0) {
+            countdownView.setText("Today! 🎉");
+        } else {
+            countdownView.setText(daysLeft + " Days");
+        }
 
         backButton.setOnClickListener(v -> finish());
     }

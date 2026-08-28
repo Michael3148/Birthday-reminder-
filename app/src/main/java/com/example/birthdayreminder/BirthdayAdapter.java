@@ -42,7 +42,8 @@ public class BirthdayAdapter extends RecyclerView.Adapter<BirthdayAdapter.ViewHo
         String formattedDate = DateUtils.getFormattedDate(birthday.getDate());
         long daysLeft = DateUtils.getDaysUntilBirthday(birthday.getDate());
         
-        holder.date.setText(formattedDate + " (" + daysLeft + " days left)");
+        String daysLeftText = (daysLeft == 0) ? "Today! 🎉" : daysLeft + " days left";
+        holder.date.setText(formattedDate + " (" + daysLeftText + ")");
 
         if (daysLeft <= 10) {
             holder.date.setTextColor(Color.RED);

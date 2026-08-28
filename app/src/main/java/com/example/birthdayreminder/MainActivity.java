@@ -18,7 +18,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
@@ -28,6 +27,7 @@ public class MainActivity extends AppCompatActivity {
     private long backPressedTime;
     private Toast backToast;
     private TextView emptyStateText;
+    private BirthdayDao birthdayDao;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,7 +42,9 @@ public class MainActivity extends AppCompatActivity {
         RecyclerView recyclerView = findViewById(R.id.recyclerView);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
-        birthdayList = new ArrayList<>();
+        birthdayDao = AppDatabase.getInstance(this).birthdayDao();
+        birthdayList = birthdayDao.getAllBirthdays();
+        
         adapter = new BirthdayAdapter(birthdayList, new BirthdayAdapter.OnBirthdayActionListener() {
             @Override
             public void onEdit(Birthday birthday, int position) {
@@ -50,6 +52,7 @@ public class MainActivity extends AppCompatActivity {
                 bottomSheet.setOnBirthdaySavedListener((name, date) -> {
                     birthday.setName(name);
                     birthday.setDate(date);
+                    birthdayDao.update(birthday);
                     adapter.notifyItemChanged(position);
                 });
                 bottomSheet.show(getSupportFragmentManager(), "EditBirthdayBottomSheet");
@@ -57,6 +60,8 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onDelete(int position) {
+                Birthday birthday = birthdayList.get(position);
+                birthdayDao.delete(birthday);
                 birthdayList.remove(position);
                 adapter.notifyItemRemoved(position);
                 adapter.notifyItemRangeChanged(position, birthdayList.size());
@@ -84,8 +89,13 @@ public class MainActivity extends AppCompatActivity {
                 }
                 AddBirthdayBottomSheet bottomSheet = new AddBirthdayBottomSheet();
                 bottomSheet.setOnBirthdaySavedListener((name, date) -> {
-                    birthdayList.add(new Birthday(name, date));
-                    adapter.notifyItemInserted(birthdayList.size() - 1);
+                    Birthday newBirthday = new Birthday(name, date);
+                    birthdayDao.insert(newBirthday);
+                    
+                    // Reload to get the generated ID
+                    birthdayList.clear();
+                    birthdayList.addAll(birthdayDao.getAllBirthdays());
+                    adapter.notifyDataSetChanged();
                     updateEmptyState();
                     
                     // Also hide button immediately if we just hit the 100 limit

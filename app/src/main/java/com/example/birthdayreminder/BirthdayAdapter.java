@@ -27,6 +27,11 @@ public class BirthdayAdapter extends RecyclerView.Adapter<BirthdayAdapter.ViewHo
         this.actionListener = actionListener;
     }
 
+    public void updateList(List<Birthday> newList) {
+        this.birthdayList = newList;
+        notifyDataSetChanged();
+    }
+
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -37,6 +42,7 @@ public class BirthdayAdapter extends RecyclerView.Adapter<BirthdayAdapter.ViewHo
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Birthday birthday = birthdayList.get(position);
+        
         holder.name.setText(birthday.getName());
         
         String formattedDate = DateUtils.getFormattedDate(birthday.getDate());

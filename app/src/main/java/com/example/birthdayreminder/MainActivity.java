@@ -1,7 +1,13 @@
 package com.example.birthdayreminder;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -9,6 +15,8 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -18,16 +26,21 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
 
     private BirthdayAdapter adapter;
     private List<Birthday> birthdayList;
+    private List<Birthday> filteredList;
     private long backPressedTime;
     private Toast backToast;
     private TextView emptyStateText;
     private BirthdayDao birthdayDao;
+    private EditText searchEditText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,8 +57,10 @@ public class MainActivity extends AppCompatActivity {
 
         birthdayDao = AppDatabase.getInstance(this).birthdayDao();
         birthdayList = birthdayDao.getAllBirthdays();
+        sortBirthdays();
+        filteredList = new ArrayList<>(birthdayList);
         
-        adapter = new BirthdayAdapter(birthdayList, new BirthdayAdapter.OnBirthdayActionListener() {
+        adapter = new BirthdayAdapter(filteredList, new BirthdayAdapter.OnBirthdayActionListener() {
             @Override
             public void onEdit(Birthday birthday, int position) {
                 AddBirthdayBottomSheet bottomSheet = AddBirthdayBottomSheet.newInstance(birthday.getName(), birthday.getDate());
@@ -53,25 +68,27 @@ public class MainActivity extends AppCompatActivity {
                     birthday.setName(name);
                     birthday.setDate(date);
                     birthdayDao.update(birthday);
-                    adapter.notifyItemChanged(position);
+                    refreshData();
                 });
                 bottomSheet.show(getSupportFragmentManager(), "EditBirthdayBottomSheet");
             }
 
             @Override
             public void onDelete(int position) {
-                Birthday birthday = birthdayList.get(position);
+                Birthday birthday = filteredList.get(position);
                 birthdayDao.delete(birthday);
-                birthdayList.remove(position);
-                adapter.notifyItemRemoved(position);
-                adapter.notifyItemRangeChanged(position, birthdayList.size());
-                updateEmptyState();
+                refreshData();
             }
         });
         recyclerView.setAdapter(adapter);
 
         emptyStateText = findViewById(R.id.emptyStateText);
+        searchEditText = findViewById(R.id.searchEditText);
         updateEmptyState();
+        setupSearch();
+
+        requestNotificationPermission();
+        BirthdayReminderReceiver.scheduleDailyReminder(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -91,12 +108,12 @@ public class MainActivity extends AppCompatActivity {
                 bottomSheet.setOnBirthdaySavedListener((name, date) -> {
                     Birthday newBirthday = new Birthday(name, date);
                     birthdayDao.insert(newBirthday);
+                    refreshData();
                     
-                    // Reload to get the generated ID
-                    birthdayList.clear();
-                    birthdayList.addAll(birthdayDao.getAllBirthdays());
-                    adapter.notifyDataSetChanged();
-                    updateEmptyState();
+                    // Immediate notification if it's today!
+                    if (DateUtils.getDaysUntilBirthday(date) == 0) {
+                        Toast.makeText(MainActivity.this, "It's " + name + "'s birthday today! 🎉", Toast.LENGTH_LONG).show();
+                    }
                     
                     // Also hide button immediately if we just hit the 100 limit
                     if (birthdayList.size() >= 100) {
@@ -125,11 +142,67 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void setupSearch() {
+        searchEditText.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                filter(s.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+    }
+
+    private void filter(String text) {
+        filteredList.clear();
+        for (Birthday b : birthdayList) {
+            if (b.getName().toLowerCase().contains(text.toLowerCase())) {
+                filteredList.add(b);
+            }
+        }
+        adapter.updateList(filteredList);
+        updateEmptyState();
+    }
+
+    private void refreshData() {
+        birthdayList.clear();
+        birthdayList.addAll(birthdayDao.getAllBirthdays());
+        sortBirthdays();
+        filter(searchEditText.getText().toString());
+    }
+
+    private void sortBirthdays() {
+        Collections.sort(birthdayList, new Comparator<Birthday>() {
+            @Override
+            public int compare(Birthday b1, Birthday b2) {
+                return Long.compare(DateUtils.getDaysUntilBirthday(b1.getDate()), 
+                                   DateUtils.getDaysUntilBirthday(b2.getDate()));
+            }
+        });
+    }
+
     private void updateEmptyState() {
-        if (birthdayList.isEmpty()) {
+        if (filteredList.isEmpty()) {
             emptyStateText.setVisibility(View.VISIBLE);
+            if (!searchEditText.getText().toString().isEmpty()) {
+                emptyStateText.setText("No matching birthdays found");
+            } else {
+                emptyStateText.setText("No Birthdates saved");
+            }
         } else {
             emptyStateText.setVisibility(View.GONE);
+        }
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
         }
     }
 }

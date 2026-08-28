@@ -24,11 +24,26 @@
             android:textStyle="italic" />
     </com.google.android.material.appbar.MaterialToolbar>
 
+    <EditText
+        android:id="@+id/searchEditText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/topAppBar"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginVertical="8dp"
+        android:background="@drawable/bottom_sheet_background"
+        android:hint="Search birthdays..."
+        android:padding="12dp"
+        android:drawableStart="@android:drawable/ic_menu_search"
+        android:drawablePadding="8dp"
+        android:maxLines="1"
+        android:inputType="textPersonName" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/topAppBar"
+        android:layout_below="@id/searchEditText"
         android:layout_above="@id/addBirthdayButton"
         android:paddingTop="8dp"
         android:clipToPadding="false"/>

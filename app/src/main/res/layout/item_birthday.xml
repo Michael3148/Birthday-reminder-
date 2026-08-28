@@ -25,7 +25,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_toEndOf="@id/birthdayIcon"
+            android:layout_toStartOf="@id/buttonMenu"
             android:layout_marginStart="16dp"
+            android:layout_marginEnd="8dp"
             android:orientation="vertical"
             android:layout_centerVertical="true">
 
@@ -48,5 +50,15 @@
                 android:gravity="start"
                 android:textColor="#757575"/>
         </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/buttonMenu"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_more_vert"
+            android:contentDescription="Menu" />
     </RelativeLayout>
 </com.google.android.material.card.MaterialCardView>

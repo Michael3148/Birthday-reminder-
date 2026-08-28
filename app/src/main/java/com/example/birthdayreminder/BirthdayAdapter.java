@@ -5,7 +5,10 @@ import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
+import android.widget.PopupMenu;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
@@ -40,6 +43,23 @@ public class BirthdayAdapter extends RecyclerView.Adapter<BirthdayAdapter.ViewHo
             holder.date.setTextColor(Color.BLACK);
         }
 
+        holder.menuButton.setOnClickListener(v -> {
+            PopupMenu popup = new PopupMenu(v.getContext(), v);
+            popup.inflate(R.menu.birthday_item_menu);
+            popup.setOnMenuItemClickListener(item -> {
+                int itemId = item.getItemId();
+                if (itemId == R.id.action_edit) {
+                    Toast.makeText(v.getContext(), "Edit clicked for " + birthday.getName(), Toast.LENGTH_SHORT).show();
+                    return true;
+                } else if (itemId == R.id.action_delete) {
+                    Toast.makeText(v.getContext(), "Delete clicked for " + birthday.getName(), Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+                return false;
+            });
+            popup.show();
+        });
+
         holder.itemView.setOnClickListener(v -> {
             Intent intent = new Intent(v.getContext(), BirthdayDetailActivity.class);
             intent.putExtra("name", birthday.getName());
@@ -55,10 +75,12 @@ public class BirthdayAdapter extends RecyclerView.Adapter<BirthdayAdapter.ViewHo
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         TextView name, date;
+        ImageButton menuButton;
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
             name = itemView.findViewById(R.id.textViewName);
             date = itemView.findViewById(R.id.textViewDate);
+            menuButton = itemView.findViewById(R.id.buttonMenu);
         }
     }
 }

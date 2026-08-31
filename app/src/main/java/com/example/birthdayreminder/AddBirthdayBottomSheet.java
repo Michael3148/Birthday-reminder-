@@ -11,9 +11,15 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.datepicker.CalendarConstraints;
+import com.google.android.material.datepicker.DateValidatorPointBackward;
+import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
 
 public class AddBirthdayBottomSheet extends BottomSheetDialogFragment {
 
@@ -61,13 +67,31 @@ public class AddBirthdayBottomSheet extends BottomSheetDialogFragment {
         if (editDate != null) dateEdit.setText(editDate);
 
         dateEdit.setOnClickListener(v -> {
-            Calendar calendar = Calendar.getInstance();
-            android.app.DatePickerDialog datePickerDialog = new android.app.DatePickerDialog(getContext(),
-                    (view1, year, month, dayOfMonth) -> {
-                        dateEdit.setText(dayOfMonth + "/" + (month + 1) + "/" + year);
-                    }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH));
-            datePickerDialog.getDatePicker().setMaxDate(System.currentTimeMillis());
-            datePickerDialog.show();
+            // Constraints to prevent picking future dates
+            CalendarConstraints constraints = new CalendarConstraints.Builder()
+                    .setValidator(DateValidatorPointBackward.now())
+                    .build();
+
+            MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
+                    .setTitleText("Select Birthday")
+                    .setSelection(MaterialDatePicker.todayInUtcMilliseconds())
+                    .setCalendarConstraints(constraints)
+                    .build();
+
+            datePicker.addOnPositiveButtonClickListener(selection -> {
+                Calendar calendar = Calendar.getInstance();
+                calendar.setTimeInMillis(selection);
+                
+                // Add one day offset if needed (MaterialDatePicker sometimes has UTC offset issues)
+                // But for simple birthdays, we just format the selected date
+                SimpleDateFormat sdf = new SimpleDateFormat("d/M/yyyy", Locale.US);
+                dateEdit.setText(sdf.format(new Date(selection)));
+            });
+
+            // Prevent closing by clicking outside
+            datePicker.setCancelable(false);
+            
+            datePicker.show(getParentFragmentManager(), "DATE_PICKER");
         });
 
         saveBtn.setOnClickListener(v -> {
